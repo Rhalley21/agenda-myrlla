@@ -119,7 +119,7 @@ h1 em{font-family:"Great Vibes",cursive;font-style:normal;font-weight:400;color:
 .note{color:var(--muted);font-size:13px}
 label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
 .field{margin-bottom:16px}
-input[type=text],input[type=tel],textarea{width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)}
+input[type=text],input[type=tel],input[type=password],textarea{width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)}
 input:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
 textarea{min-height:84px;resize:vertical}
 .err{color:var(--danger);font-size:13px;margin-top:4px}
@@ -219,7 +219,7 @@ input[type=time]:disabled{opacity:.4}
       <p class="loc"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Valença do Piauí – PI · Unhas, maquiagem e sobrancelhas</p>
     </div>
     <div class="hero-links">
-      <a class="pill gold" id="hero-wa" target="_blank" rel="noopener">
+      <a class="pill gold" id="hero-wa" href="https://wa.me/5589999270458" target="_blank" rel="noopener">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z"/></svg>WhatsApp</a>
       <a class="pill" href="https://www.instagram.com/myrllalarabs/" target="_blank" rel="noopener">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@myrllalarabs</a>
@@ -236,7 +236,7 @@ input[type=time]:disabled{opacity:.4}
     </nav>
   </div>
   <main id="app"></main>
-  <footer><span class="script">Myrlla Lara</span>Beauty Studio · Valença do Piauí – PI<br><a href="#admin" data-action="view" data-view="admin" style="color:var(--muted)">Área da Myrlla</a></footer>
+  <footer><span class="script">Myrlla Lara</span> Beauty Studio · Valença do Piauí – PI<br> <a href="#admin" data-action="view" data-view="admin" style="color:var(--muted)">Área da Myrlla</a></footer>
 </div>
 <div id="layer"></div>
 
@@ -358,7 +358,8 @@ input[type=time]:disabled{opacity:.4}
     closed:"O studio não abre nesse dia.", outside_hours:"Esse horário passa do expediente.", lunch:"Esse horário cai na pausa do almoço.",
     past:"Esse horário já passou.", too_far:"Essa data ainda não está aberta para agendamento.", invalid_service:"Algum serviço mudou. Recarregue a página.",
     invalid_time:"Horário inválido. Escolha outro.", invalid_name:"Informe o nome completo.", invalid_phone:"Informe um WhatsApp com DDD.",
-    not_configured:"A agenda ainda não foi configurada."
+    not_configured:"A agenda ainda não foi configurada.",
+    too_many:"Este WhatsApp já tem 3 agendamentos marcados. Para marcar mais, fale com a Myrlla."
   };
   function errMsg(e){ var m = String((e && (e.message || e.details)) || ""); for (var k in ERR) if (m.indexOf(k) >= 0) return ERR[k]; if (e && e.code === "23P01") return "Já existe agendamento nesse período."; return "Não foi possível concluir. Verifique a internet e tente de novo."; }
   function retryable(e){ var m = String((e && e.message) || ""); return m.indexOf("slot_taken")>=0 || m.indexOf("past")>=0 || m.indexOf("lunch")>=0 || m.indexOf("outside_hours")>=0 || m.indexOf("invalid_time")>=0; }
@@ -393,6 +394,20 @@ input[type=time]:disabled{opacity:.4}
     adminRows.forEach(function(b){ if (b.status === "confirmado" && b.date >= ymd(today)) (m[b.date] = m[b.date] || []).push({id:b.id, start:b.start, min:b.min, kind:b.kind, label:b.label}); });
     busyMap = m;
   }
+  function syncAfterLoad(){
+    var t = startOfToday();
+    if (t.getTime() !== today.getTime()){ today = t; if (st.date && parse(st.date) < today){ st.date = null; st.time = null; } }
+    var before = st.sel.length;
+    st.sel = st.sel.filter(function(id){ var x = svc(id); return x && x.on !== false; });
+    if (st.sel.length !== before && !st.done && st.view === "book"){
+      st.date = null; st.time = null; if (st.step > 1) st.step = 1;
+      toast("A lista de serviços foi atualizada. Confira sua escolha.");
+    }
+    if (st.date && st.time !== null && !st.busy && !st.done){
+      var ok = slotsFor(st.date, totals(st.sel).min).some(function(x){ return x.t === st.time && x.ok; });
+      if (!ok){ st.time = null; if (st.step === 3) st.step = 2; toast("O horário que você escolheu acabou de ser reservado. Escolha outro."); }
+    }
+  }
   async function refresh(which){
     if (!sb) return;
     try{
@@ -400,6 +415,7 @@ input[type=time]:disabled{opacity:.4}
       if (isAdmin) await loadAdmin(); else await loadBusy();
       if (!which || which.mine) await loadMine();
       dbState = "ok";
+      syncAfterLoad();
     }catch(e){ if (dbState !== "ok") dbState = "error"; }
     softRender();
   }
@@ -545,7 +561,7 @@ input[type=time]:disabled{opacity:.4}
     if (dbState === "off") return '<div class="card empty">A agenda online ainda não foi configurada (veja o arquivo LEIAME).</div>';
     return '<div class="login"><h1>Área da <em>Myrlla</em></h1><p class="lead">Entre para ver a agenda e mudar horários e serviços.</p><form id="login" class="card" novalidate>'
       + '<div class="field"><label for="l-email">E-mail</label><input type="text" id="l-email" autocomplete="username" inputmode="email" value="'+esc(st.lemail)+'"></div>'
-      + '<div class="field"><label for="l-pass">Senha</label><input type="text" id="l-pass" autocomplete="current-password" style="-webkit-text-security:disc" value=""></div>'
+      + '<div class="field"><label for="l-pass">Senha</label><input type="password" id="l-pass" autocomplete="current-password" value=""></div>'
       + (st.lerr?'<div class="err" style="margin-bottom:10px">'+esc(st.lerr)+'</div>':'')
       + '<button type="submit" class="btn primary" style="width:100%" '+(st.busy?"disabled":"")+'>'+(st.busy?"Entrando…":"Entrar")+'</button></form></div>';
   }
@@ -678,8 +694,10 @@ input[type=time]:disabled{opacity:.4}
     var b = findItem(owner, id); closeModal(); if (!b) return;
     var r;
     if (owner === "me") r = await sb.rpc("cancel_booking", {p_token: b.token});
-    else r = await sb.from("bookings").update({status:"cancelado"}).eq("id", id);
-    if (r.error || (owner === "me" && r.data === false)) toast(r.error ? errMsg(r.error) : "Não dá para cancelar um agendamento que já passou.");
+    else r = await sb.from("bookings").update({status:"cancelado"}).eq("id", id).select("id");
+    if (r.error) toast(errMsg(r.error));
+    else if (owner === "me" && r.data === false) toast("Não dá para cancelar um agendamento que já passou.");
+    else if (owner !== "me" && !(r.data && r.data.length)) { await sessionLost(); return; }
     else toast("Agendamento cancelado");
     refresh({mine:true});
   }
@@ -727,7 +745,8 @@ input[type=time]:disabled{opacity:.4}
     st.busy = true; render();
     var r = await sb.from("settings").update({data:clone(d), updated_at:new Date().toISOString()}).eq("id", 1).select("id");
     st.busy = false;
-    if (r.error || !r.data || !r.data.length) toast("Não foi possível salvar. Entre de novo e tente outra vez.");
+    if (!r.error && !(r.data && r.data.length)) { st.busy = false; await sessionLost(); return; }
+    if (r.error) toast("Não foi possível salvar. Tente de novo.");
     else { cfg = clone(d); st.draft = null; st.dirty = false; toast("Configurações salvas"); }
     render();
   }
@@ -738,14 +757,17 @@ input[type=time]:disabled{opacity:.4}
     else { from = toMin(b.from); to = toMin(b.to); }
     if (from == null || to == null || to <= from){ toast("Confira o horário do bloqueio."); return; }
     st.busy = true; render();
-    var r = await sb.from("bookings").insert({day:b.date, start_min:from, end_min:to, kind:"block", label:String(b.label||"").slice(0,60), by_studio:true});
+    var r = await sb.from("bookings").insert({day:b.date, start_min:from, end_min:to, kind:"block", label:String(b.label||"").slice(0,60), by_studio:true}).select("id");
     st.busy = false;
+    if (!r.error && !(r.data && r.data.length)) { await sessionLost(); return; }
+    if (r.error && r.error.code === "42501") { await sessionLost(); return; }
     if (r.error) toast(r.error.code === "23P01" ? "Já existe agendamento nesse período. Cancele-o antes de bloquear." : errMsg(r.error));
     else { st.blk = null; toast("Horário bloqueado"); }
     refresh({});
   }
   async function unblock(id){
-    var r = await sb.from("bookings").delete().eq("id", id).eq("kind", "block");
+    var r = await sb.from("bookings").delete().eq("id", id).eq("kind", "block").select("id");
+    if (!r.error && !(r.data && r.data.length)) { await sessionLost(); return; }
     toast(r.error ? "Não foi possível liberar." : "Horário liberado"); refresh({});
   }
   async function login(){
@@ -757,6 +779,12 @@ input[type=time]:disabled{opacity:.4}
     await checkAdmin();
     if (!isAdmin){ st.lerr = "Esta conta não é administradora."; await sb.auth.signOut(); render(); return; }
     reset(); st.view = "admin"; await refresh({}); render();
+  }
+  async function sessionLost(){
+    await checkAdmin().catch(function(){});
+    if (!isAdmin){ toast("Sua sessão expirou. Entre de novo."); st.view = "admin"; adminRows = []; }
+    else toast("Não foi possível concluir. Tente de novo.");
+    refresh({});
   }
   async function logout(){ await sb.auth.signOut(); isAdmin = false; session = null; adminRows = []; st.view = "book"; reset(); refresh({}); }
 
