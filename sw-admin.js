@@ -1,7 +1,7 @@
 // Service worker do Painel da Myrlla: deixa o painel instalável e abre mesmo com internet ruim.
 // Sempre tenta a versão mais nova primeiro; usa a cópia guardada só se estiver sem internet.
-const CACHE = "painel-myrlla-v1";
-const FILES = ["admin.html", "config.js", "logo.svg", "manifest-admin.webmanifest",
+const CACHE = "painel-myrlla-v2";
+const FILES = ["admin.html", "style.css", "app.js", "config.js", "logo.svg", "manifest-admin.webmanifest",
                "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
