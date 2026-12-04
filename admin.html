@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel · Myrlla Lara Beauty Studio</title>
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest-admin.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Painel Myrlla">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Agende online seu horário no Myrlla Lara Beauty Studio, em Valença do Piauí.">
 <meta name="theme-color" content="#1f1d6e">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -573,10 +579,12 @@ input[type=time]:disabled{opacity:.4}
       + '<div class="field"><label for="l-email">E-mail</label><input type="text" id="l-email" autocomplete="username" inputmode="email" value="'+esc(st.lemail)+'"></div>'
       + '<div class="field"><label for="l-pass">Senha</label><input type="password" id="l-pass" autocomplete="current-password" value=""></div>'
       + (st.lerr?'<div class="err" style="margin-bottom:10px">'+esc(st.lerr)+'</div>':'')
-      + '<button type="submit" class="btn primary" style="width:100%" '+(st.busy?"disabled":"")+'>'+(st.busy?"Entrando…":"Entrar")+'</button></form></div>';
+      + '<button type="submit" class="btn primary" style="width:100%" '+(st.busy?"disabled":"")+'>'+(st.busy?"Entrando…":"Entrar")+'</button></form>'
+      + (canInstall() ? '<p style="text-align:center;margin-top:16px"><button class="btn small" data-action="install">Instalar o painel no celular</button></p>' : '') + '</div>';
   }
+  function installBtn(){ return canInstall() ? '<button class="btn small primary" data-action="install">Instalar no celular</button> ' : ''; }
   function viewAdmin(){
-    var h = '<div class="admin-head"><div><h1>Painel da <em>Myrlla</em></h1><p class="lead" style="margin:0">Só você vê o painel e os dados das clientes.</p></div><span><button class="btn small" data-action="reload">Atualizar</button> <button class="btn small" data-action="logout">Sair</button></span></div>';
+    var h = '<div class="admin-head"><div><h1>Painel da <em>Myrlla</em></h1><p class="lead" style="margin:0">Só você vê o painel e os dados das clientes.</p></div><span>'+installBtn()+'<button class="btn small" data-action="reload">Atualizar</button> <button class="btn small" data-action="logout">Sair</button></span></div>';
     h += '<div class="subtabs">'
       + '<button class="chip" data-action="atab" data-v="agenda" aria-pressed="'+(st.atab==="agenda")+'">Agenda</button>'
       + '<button class="chip" data-action="atab" data-v="horarios" aria-pressed="'+(st.atab==="horarios")+'">Horários de atendimento</button>'
@@ -675,6 +683,7 @@ input[type=time]:disabled{opacity:.4}
     document.getElementById("tab-admin").hidden = !(ADMIN_MODE && isAdmin);
     document.getElementById("tab-mine").hidden = ADMIN_MODE;
     document.getElementById("tab-book").hidden = ADMIN_MODE && !isAdmin;
+    document.querySelector(".navbar").style.display = (ADMIN_MODE && !isAdmin) ? "none" : "";
     ["book","mine","admin"].forEach(function(v){ document.getElementById("tab-"+v).setAttribute("aria-selected", st.view===v); });
   }
   function render(){
@@ -799,6 +808,28 @@ input[type=time]:disabled{opacity:.4}
     else toast("Não foi possível concluir. Tente de novo.");
     refresh({});
   }
+  /* ---------- App no celular (só o painel) ---------- */
+  var installEvt = null;
+  function standalone(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  function canInstall(){ return ADMIN_MODE && !standalone() && (installEvt || isIOS() || /android/i.test(navigator.userAgent)); }
+  function installHelp(){
+    var ios = isIOS();
+    layer.innerHTML = '<div class="overlay" data-action="close-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="it"><h3 id="it">Instalar o painel</h3>'
+      + (ios
+        ? '<ol class="note" style="padding-left:18px;margin:0"><li>Abra este endereço no <b>Safari</b>.</li><li>Toque no botão <b>Compartilhar</b> (quadrado com seta para cima).</li><li>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.</li></ol>'
+        : '<ol class="note" style="padding-left:18px;margin:0"><li>Abra este endereço no <b>Chrome</b>.</li><li>Toque nos <b>três pontinhos</b> no canto de cima.</li><li>Escolha <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</li></ol>')
+      + '<div class="actions"><button class="btn primary" data-action="close-modal">Entendi</button></div></div></div>';
+  }
+  async function install(){
+    if (installEvt){ var ev = installEvt; installEvt = null; ev.prompt(); try{ await ev.userChoice; }catch(e){} render(); return; }
+    installHelp();
+  }
+  if (ADMIN_MODE){
+    window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); installEvt = e; softRender(); });
+    window.addEventListener("appinstalled", function(){ installEvt = null; toast("Painel instalado no celular"); softRender(); });
+    if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw-admin.js", {scope:"./admin.html"}).catch(function(){});
+  }
   async function logout(){ await sb.auth.signOut(); isAdmin = false; session = null; adminRows = []; reset(); st.view = "admin"; render(); }
 
   document.addEventListener("click", function(ev){
@@ -829,6 +860,7 @@ input[type=time]:disabled{opacity:.4}
       case "svc-add": draft().services.push({id:"s-"+uid(), name:"Novo serviço", cat:"Outros", min:60, price:0, on:true}); st.dirty = true; render(); var ins = app.querySelectorAll('[data-svc="name"]'); if (ins.length){ ins[ins.length-1].focus(); ins[ins.length-1].select(); } break;
       case "svc-del": draft().services.splice(+el.getAttribute("data-i"), 1); st.dirty = true; render(); break;
       case "logout": logout(); break;
+      case "install": install(); break;
       case "reload": refresh({}); break;
     }
   });
