@@ -236,7 +236,7 @@ input[type=time]:disabled{opacity:.4}
     </nav>
   </div>
   <main id="app"></main>
-  <footer><span class="script">Myrlla Lara</span> Beauty Studio · Valença do Piauí – PI<br> <a href="#admin" data-action="view" data-view="admin" style="color:var(--muted)">Área da Myrlla</a></footer>
+  <footer><span class="script">Myrlla Lara</span> Beauty Studio · Valença do Piauí – PI<br> <a id="foot-link" href="./" style="color:var(--muted)" hidden>Abrir o site das clientes</a></footer>
 </div>
 <div id="layer"></div>
 
@@ -309,6 +309,15 @@ input[type=time]:disabled{opacity:.4}
              date:null, time:null, name:"", contact:"", notes:"", errors:{}, done:null, busy:false,
              atab:"agenda", apast:false, draft:null, dirty:false, blk:null, lemail:"", lpass:"", lerr:"" };
   var app = document.getElementById("app"), layer = document.getElementById("layer");
+  // admin.html é o painel da Myrlla; index.html é o site das clientes (o mesmo código, em modos diferentes)
+  var ADMIN_MODE = document.documentElement.getAttribute("data-mode") === "admin";
+  if (ADMIN_MODE){
+    st.view = "admin";
+    document.getElementById("foot-link").hidden = false;
+    document.getElementById("tab-book").textContent = "Novo agendamento";
+    document.getElementById("tab-admin").style.order = "-1";
+    var tg = document.querySelector(".hero .tag"); if (tg) tg.textContent = "Painel do studio";
+  } else if (location.hash === "#admin") location.replace("admin.html");
   document.getElementById("hero-wa").href = waLink(WHATS, "Olá! Vim pelo site de agendamento do "+STUDIO+".");
   try{ var pf = JSON.parse(localStorage.getItem("myrlla.profile.v1") || "null"); if (pf){ st.name = pf.name || ""; st.contact = pf.contact || ""; } }catch(e){}
 
@@ -379,7 +388,7 @@ input[type=time]:disabled{opacity:.4}
     busyMap = m;
   }
   async function loadMine(){
-    var t = tokens(); if (!t.length){ mine = []; return; }
+    var t = ADMIN_MODE ? [] : tokens(); if (!t.length){ mine = []; return; }
     var r = await sb.rpc("my_bookings", {p_tokens: t});
     if (r.error) throw r.error;
     mine = (r.data || []).map(rowToItem);
@@ -662,14 +671,17 @@ input[type=time]:disabled{opacity:.4}
   function counts(){
     document.getElementById("count").textContent = myItems().filter(function(b){ return liveStatus(b)==="confirmado"; }).length;
     document.getElementById("count-admin").textContent = allItems().filter(function(b){ return liveStatus(b)==="confirmado"; }).length;
-    document.getElementById("tab-admin").hidden = !isAdmin;
+    document.getElementById("tab-admin").hidden = !(ADMIN_MODE && isAdmin);
+    document.getElementById("tab-mine").hidden = ADMIN_MODE;
+    document.getElementById("tab-book").hidden = ADMIN_MODE && !isAdmin;
     ["book","mine","admin"].forEach(function(v){ document.getElementById("tab-"+v).setAttribute("aria-selected", st.view===v); });
   }
   function render(){
     counts();
     var html;
-    if (st.view === "mine") html = viewMine();
-    else if (st.view === "admin") html = isAdmin ? viewAdmin() : viewLogin();
+    if (ADMIN_MODE && !isAdmin) html = viewLogin();
+    else if (st.view === "mine" && !ADMIN_MODE) html = viewMine();
+    else if (st.view === "admin" && ADMIN_MODE) html = viewAdmin();
     else if (st.done) html = viewDone();
     else html = st.step===1 ? viewServices() : st.step===2 ? viewDate() : viewForm();
     app.innerHTML = html;
@@ -786,7 +798,7 @@ input[type=time]:disabled{opacity:.4}
     else toast("Não foi possível concluir. Tente de novo.");
     refresh({});
   }
-  async function logout(){ await sb.auth.signOut(); isAdmin = false; session = null; adminRows = []; st.view = "book"; reset(); refresh({}); }
+  async function logout(){ await sb.auth.signOut(); isAdmin = false; session = null; adminRows = []; reset(); st.view = "admin"; render(); }
 
   document.addEventListener("click", function(ev){
     var el = ev.target.closest("[data-action]"); if (!el) return;
@@ -851,7 +863,6 @@ input[type=time]:disabled{opacity:.4}
   document.addEventListener("submit", function(ev){ ev.preventDefault(); if (ev.target.id === "login") login(); else submit(); });
   document.addEventListener("keydown", function(ev){ if (ev.key==="Escape") closeModal(); });
 
-  if (location.hash === "#admin") st.view = "admin";
   render();
 
   /* ================= Conexão ================= */
@@ -859,7 +870,7 @@ input[type=time]:disabled{opacity:.4}
     var C = window.MYRLLA_CONFIG || {};
     if (!window.supabase || !C.SUPABASE_URL || /COLE_AQUI/.test(C.SUPABASE_URL + C.SUPABASE_ANON_KEY)){ dbState = "off"; render(); return; }
     sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
-    try{ await checkAdmin(); }catch(e){}
+    if (ADMIN_MODE){ try{ await checkAdmin(); }catch(e){} }
     dbState = "loading"; softRender();
     await refresh({mine:true});
     setInterval(function(){ if (!document.hidden) refresh({cfg: !st.dirty, mine: st.view === "mine"}); }, 30000);
