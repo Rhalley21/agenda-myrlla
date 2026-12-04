@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" >
+      <defs>
+        <path id="arcTop" d="M20,60 a40,40 0 0,1 80,0"/>
+        <path id="arcBot" d="M17,60 a43,43 0 0,0 86,0"/>
+      </defs>
+      <circle cx="60" cy="60" r="58" fill="#1b1966"/>
+      <circle cx="60" cy="60" r="55" fill="none" stroke="#e2c27a" stroke-width=".8" opacity=".7"/>
+      <text font-family="Cormorant Garamond, serif" font-size="9.5" font-weight="700" letter-spacing="3" fill="#e2c27a" text-anchor="middle"><textPath href="#arcTop" startOffset="50%">MYRLLA LARA</textPath></text>
+      <text font-family="Cormorant Garamond, serif" font-size="8.5" font-weight="700" letter-spacing="2.4" fill="#e2c27a" text-anchor="middle"><textPath href="#arcBot" startOffset="50%">BEAUTY STUDIO</textPath></text>
+      <text x="55" y="71" font-family="Great Vibes, cursive" font-size="40" fill="#e2c27a" text-anchor="middle">ml</text>
+      <g fill="#e2c27a" stroke="none">
+        <path d="M70 66 Q84 62 95 52" stroke="#e2c27a" stroke-width="1.1" fill="none"/>
+        <ellipse cx="80" cy="60" rx="3.6" ry="1.5" transform="rotate(-50 80 60)"/>
+        <ellipse cx="85" cy="58.5" rx="3.6" ry="1.5" transform="rotate(30 85 58.5)"/>
+        <ellipse cx="88" cy="55" rx="3.6" ry="1.5" transform="rotate(-55 88 55)"/>
+        <ellipse cx="92" cy="53.5" rx="3.4" ry="1.4" transform="rotate(25 92 53.5)"/>
+        <circle cx="95.5" cy="51.5" r="1.4"/>
+      </g>
+    </svg>
